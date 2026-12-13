@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Inter', 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* High-visibility focus ring for keyboard navigation */
+  :focus-visible {
+    outline: 3px solid #F25C3B;
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  /* Poster-inspired subtle dot & grid textures */
+  .bg-dot-pattern-light {
+    background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .bg-dot-pattern-dark {
+    background-image: radial-gradient(rgba(46, 49, 146, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .bg-grid-pattern-light {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  .text-gradient-poster {
+    background: linear-gradient(135deg, #2E3192 0%, #C2185B 65%, #F25C3B 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
