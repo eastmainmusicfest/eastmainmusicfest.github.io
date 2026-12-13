@@ -93,6 +93,13 @@ export function Navbar() {
           >
             Musicians
           </button>
+          <button
+            type="button"
+            onClick={() => handleSectionLink('involved')}
+            className={navLinkBase}
+          >
+            Get Involved
+          </button>
           <Link
             to="/support"
             className={`${navLinkBase} ${
@@ -173,6 +180,13 @@ export function Navbar() {
               className="rounded-xl px-4 py-3 text-left text-base font-semibold text-white hover:bg-white/10"
             >
               Musicians
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSectionLink('involved')}
+              className="rounded-xl px-4 py-3 text-left text-base font-semibold text-white hover:bg-white/10"
+            >
+              Get Involved
             </button>
             <Link
               to="/support"
