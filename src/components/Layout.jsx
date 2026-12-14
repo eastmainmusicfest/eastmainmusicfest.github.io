@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { scheduleScrollToSection } from '../utils/scroll';
 
 export function Layout({ children }) {
   const location = useLocation();
@@ -9,14 +10,8 @@ export function Layout({ children }) {
   useEffect(() => {
     const targetId = location.state?.scrollTo;
     if (targetId) {
-      // Wait briefly for route content to mount before smooth scrolling
-      const timer = window.setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 60);
-      return () => window.clearTimeout(timer);
+      // Wait for route content to mount and paint before smooth scrolling
+      return scheduleScrollToSection(targetId, { delayMs: 60 });
     }
 
     window.scrollTo({ top: 0, behavior: 'auto' });

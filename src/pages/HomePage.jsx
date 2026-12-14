@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { festivalConfig } from '../data/festivalConfig';
+import { scrollToSection } from '../utils/scroll';
 import {
   MakeTheMileBar,
   PosterBackgroundAccents,
@@ -47,8 +48,7 @@ export function HomePage() {
   const [companionTab, setCompanionTab] = useState('schedule');
 
   const scrollToAttendees = () => {
-    const el = document.getElementById('attendees');
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    scrollToSection('attendees');
   };
 
   return (

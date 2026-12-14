@@ -3,25 +3,60 @@ import { DoubleNoteSolidIcon, SingleNoteIcon } from './Icons';
 import { festivalConfig } from '../data/festivalConfig';
 
 /**
- * Decorative angled white music notes & geometric accents inspired by the EMMF poster.
+ * Decorative floating white music notes & geometric accents inspired by the EMMF poster.
+ * Notes drift gently along perimeter-biased paths with softer mobile opacity so they
+ * enhance the festival atmosphere without interfering with foreground typography.
  */
 export function PosterBackgroundAccents({ dense = false }) {
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div className="pointer-events-none select-none absolute inset-0 overflow-hidden" aria-hidden="true">
       {/* Subtle geometric radial glows */}
       <div className="absolute -top-24 -left-24 h-80 w-80 rounded-full bg-emmf-pink/25 blur-3xl" />
       <div className="absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-emmf-coral/20 blur-3xl" />
 
-      {/* Angled white music notes */}
-      <DoubleNoteSolidIcon className="absolute top-10 right-[8%] h-14 w-14 rotate-12 text-white/15 sm:h-20 sm:w-20" />
-      <SingleNoteIcon className="absolute top-1/3 left-[4%] h-10 w-10 -rotate-12 text-white/12 sm:h-14 sm:w-14" />
-      <DoubleNoteSolidIcon className="absolute bottom-24 left-[14%] h-10 w-10 -rotate-18 text-white/10" />
-      <SingleNoteIcon className="absolute bottom-14 right-[16%] h-12 w-12 rotate-[20deg] text-white/15" />
+      {/* Gently floating white music notes */}
+      <span
+        className="animate-note-float-1 absolute top-6 right-[4%] text-white/[0.08] sm:top-10 sm:right-[7%] sm:text-white/[0.14]"
+        style={{ animationDelay: '-2s' }}
+      >
+        <DoubleNoteSolidIcon className="h-10 w-10 sm:h-16 sm:w-16 md:h-20 md:w-20" />
+      </span>
+
+      <span
+        className="animate-note-float-2 absolute top-[30%] left-[2%] text-white/[0.07] sm:top-1/3 sm:left-[4%] sm:text-white/[0.12]"
+        style={{ animationDelay: '-7s' }}
+      >
+        <SingleNoteIcon className="h-8 w-8 sm:h-12 sm:w-12 md:h-14 md:w-14" />
+      </span>
+
+      <span
+        className="animate-note-float-3 absolute bottom-10 left-[5%] text-white/[0.07] sm:bottom-20 sm:left-[12%] sm:text-white/[0.11]"
+        style={{ animationDelay: '-11s' }}
+      >
+        <DoubleNoteSolidIcon className="h-9 w-9 sm:h-11 sm:w-11" />
+      </span>
+
+      <span
+        className="animate-note-float-4 absolute bottom-8 right-[5%] text-white/[0.08] sm:bottom-14 sm:right-[14%] sm:text-white/[0.14]"
+        style={{ animationDelay: '-5s' }}
+      >
+        <SingleNoteIcon className="h-9 w-9 sm:h-12 sm:w-12" />
+      </span>
 
       {dense && (
         <>
-          <SingleNoteIcon className="hidden md:block absolute top-20 left-[28%] h-8 w-8 rotate-12 text-white/10" />
-          <DoubleNoteSolidIcon className="hidden md:block absolute top-[55%] right-[6%] h-12 w-12 -rotate-12 text-white/12" />
+          <span
+            className="animate-note-float-3 hidden md:block absolute top-16 left-[32%] text-white/[0.10]"
+            style={{ animationDelay: '-15s' }}
+          >
+            <SingleNoteIcon className="h-8 w-8" />
+          </span>
+          <span
+            className="animate-note-float-2 hidden md:block absolute top-[54%] right-[5%] text-white/[0.12]"
+            style={{ animationDelay: '-3s' }}
+          >
+            <DoubleNoteSolidIcon className="h-12 w-12" />
+          </span>
         </>
       )}
     </div>

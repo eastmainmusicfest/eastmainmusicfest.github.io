@@ -1,12 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { festivalConfig } from '../data/festivalConfig';
+import { scheduleScrollToSection } from '../utils/scroll';
 import { CloseIcon, MenuIcon, MusicNoteIcon } from './Icons';
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const pendingScrollCleanupRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Cancel any pending scheduled scroll on unmount
+  useEffect(() => {
+    return () => {
+      if (pendingScrollCleanupRef.current) {
+        pendingScrollCleanupRef.current();
+      }
+    };
+  }, []);
 
   // Close mobile drawer on Escape or route change
   useEffect(() => {
@@ -24,24 +35,40 @@ export function Navbar() {
 
   /**
    * HashRouter-safe section navigation:
-   * Avoids raw `<a href="#attendees">` which would overwrite the HashRouter path.
+   * Avoids raw `<a href="#attendees">` which would overwrite the HashRouter path,
+   * and defers scrolling until after the mobile drawer unmounts so iOS WebKit
+   * never aborts or miscalculates the scroll target.
    */
-  const handleSectionLink = (sectionId) => {
+  const handleSectionLink = (sectionId, event) => {
+    if (event?.currentTarget && typeof event.currentTarget.blur === 'function') {
+      event.currentTarget.blur();
+    }
+    const wasMobileOpen = mobileOpen;
     setMobileOpen(false);
+
+    if (pendingScrollCleanupRef.current) {
+      pendingScrollCleanupRef.current();
+      pendingScrollCleanupRef.current = null;
+    }
+
     if (location.pathname === '/') {
-      const target = document.getElementById(sectionId);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      pendingScrollCleanupRef.current = scheduleScrollToSection(sectionId, {
+        delayMs: wasMobileOpen ? 30 : 0,
+      });
     } else {
-      navigate('/', { state: { scrollTo: sectionId } });
+      navigate('/', { state: { scrollTo: sectionId, scrollNonce: Date.now() } });
     }
   };
 
-  const handleHomeClick = () => {
+  const handleHomeClick = (event) => {
+    if (event?.currentTarget && typeof event.currentTarget.blur === 'function') {
+      event.currentTarget.blur();
+    }
     setMobileOpen(false);
     if (location.pathname === '/') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
     }
   };
 
@@ -49,7 +76,17 @@ export function Navbar() {
     'rounded-lg px-3 py-2 text-sm font-semibold text-white/90 transition hover:bg-white/10 hover:text-white';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-emmf-plum/95 backdrop-blur-md">
+    <>
+      {/* Tap-outside backdrop kept outside <header> so backdrop-blur never traps position:fixed */}
+      {mobileOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-emmf-plum/60 backdrop-blur-[2px] lg:hidden"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-emmf-plum/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link
@@ -81,21 +118,21 @@ export function Navbar() {
           </Link>
           <button
             type="button"
-            onClick={() => handleSectionLink('attendees')}
+            onClick={(e) => handleSectionLink('attendees', e)}
             className={navLinkBase}
           >
             Attendees
           </button>
           <button
             type="button"
-            onClick={() => handleSectionLink('musicians')}
+            onClick={(e) => handleSectionLink('musicians', e)}
             className={navLinkBase}
           >
             Musicians
           </button>
           <button
             type="button"
-            onClick={() => handleSectionLink('involved')}
+            onClick={(e) => handleSectionLink('involved', e)}
             className={navLinkBase}
           >
             Get Involved
@@ -110,7 +147,7 @@ export function Navbar() {
           </Link>
           <button
             type="button"
-            onClick={() => handleSectionLink('faq')}
+            onClick={(e) => handleSectionLink('faq', e)}
             className={navLinkBase}
           >
             FAQ
@@ -152,12 +189,12 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Navigation Overlay Drawer (out of flow so opening/closing never shifts page height) */}
       {mobileOpen && (
         <nav
           id="mobile-nav-menu"
           aria-label="Mobile navigation"
-          className="border-t border-white/10 bg-emmf-plum px-4 pb-5 pt-3 lg:hidden"
+          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-b border-white/15 bg-emmf-plum px-4 pb-5 pt-3 shadow-2xl lg:hidden"
         >
           <div className="flex flex-col space-y-1">
             <Link
@@ -169,34 +206,35 @@ export function Navbar() {
             </Link>
             <button
               type="button"
-              onClick={() => handleSectionLink('attendees')}
+              onClick={(e) => handleSectionLink('attendees', e)}
               className="rounded-xl px-4 py-3 text-left text-base font-semibold text-white hover:bg-white/10"
             >
               Attendees
             </button>
             <button
               type="button"
-              onClick={() => handleSectionLink('musicians')}
+              onClick={(e) => handleSectionLink('musicians', e)}
               className="rounded-xl px-4 py-3 text-left text-base font-semibold text-white hover:bg-white/10"
             >
               Musicians
             </button>
             <button
               type="button"
-              onClick={() => handleSectionLink('involved')}
+              onClick={(e) => handleSectionLink('involved', e)}
               className="rounded-xl px-4 py-3 text-left text-base font-semibold text-white hover:bg-white/10"
             >
               Get Involved
             </button>
             <Link
               to="/support"
+              onClick={() => setMobileOpen(false)}
               className="rounded-xl px-4 py-3 text-base font-semibold text-white hover:bg-white/10"
             >
               Support &amp; Donate
             </Link>
             <button
               type="button"
-              onClick={() => handleSectionLink('faq')}
+              onClick={(e) => handleSectionLink('faq', e)}
               className="rounded-xl px-4 py-3 text-left text-base font-semibold text-white hover:bg-white/10"
             >
               FAQ
@@ -204,6 +242,7 @@ export function Navbar() {
             <div className="pt-2">
               <Link
                 to="/apply"
+                onClick={() => setMobileOpen(false)}
                 className="flex w-full items-center justify-center rounded-full bg-emmf-cta px-5 py-3 font-display text-xs font-extrabold uppercase tracking-wider text-white shadow-glow"
               >
                 Apply to Perform (2027)
@@ -213,5 +252,6 @@ export function Navbar() {
         </nav>
       )}
     </header>
+    </>
   );
 }
