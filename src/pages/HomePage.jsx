@@ -8,13 +8,16 @@ import {
   SoundwaveGraphic,
 } from '../components/BrandArtwork';
 import { FaqAccordion } from '../components/FaqAccordion';
+import { FestivalMapSection } from '../components/FestivalMapSection';
 import { FoodTruckModal } from '../components/FoodTruckModal';
+import { HeroAmbientVideo } from '../components/HeroAmbientVideo';
+import { ScenesBentoMosaic } from '../components/ScenesBentoMosaic';
 import {
   ArrowRightIcon,
   CalendarIcon,
-  CameraIcon,
   CheckIcon,
   ClockIcon,
+  DownloadIcon,
   HeartIcon,
   MailIcon,
   MapPinIcon,
@@ -45,7 +48,6 @@ function AttendeeCardIcon({ icon }) {
 
 export function HomePage() {
   const [foodTruckOpen, setFoodTruckOpen] = useState(false);
-  const [companionTab, setCompanionTab] = useState('schedule');
 
   const scrollToAttendees = () => {
     scrollToSection('attendees');
@@ -54,10 +56,23 @@ export function HomePage() {
   return (
     <div>
       {/* =====================================================================
-          1. HERO SECTION (Bold Poster-Inspired Purple-to-Pink Gradient)
+          1. HERO SECTION (Bold Poster-Inspired Purple-to-Pink Gradient + Ambient Motion)
          ===================================================================== */}
-      <section className="relative overflow-hidden bg-emmf-hero text-white">
-        <div className="bg-dot-pattern-light absolute inset-0 opacity-75" aria-hidden="true" />
+      <section className="relative overflow-hidden bg-emmf-plum text-white">
+        <HeroAmbientVideo
+          videos={festivalConfig.media.videos}
+          fallbackPhoto={festivalConfig.media.heroFallbackPhoto}
+        />
+        {/* Purple-to-pink gradient overlay letting ~28% of ambient motion breathe through */}
+        <div
+          className="bg-emmf-hero pointer-events-none absolute inset-0 opacity-[0.72]"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-emmf-plum/30 via-transparent to-emmf-plum/15"
+          aria-hidden="true"
+        />
+        <div className="bg-dot-pattern-light absolute inset-0 opacity-65" aria-hidden="true" />
         <PosterBackgroundAccents dense />
 
         <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pt-16">
@@ -231,242 +246,22 @@ export function HomePage() {
             })}
           </div>
 
-          {/* 2027 Lineup & Interactive Map — Mobile Event-Day Companion Preview */}
-          <div className="mt-12 overflow-hidden rounded-3xl border border-emmf-purple/20 bg-emmf-plum text-white shadow-2xl">
-            <div className="grid items-center gap-8 p-6 sm:p-10 lg:grid-cols-12">
-              <div className="lg:col-span-7">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="rounded-full bg-emmf-coral px-3.5 py-1 font-display text-[11px] font-black uppercase tracking-widest text-white">
-                    {festivalConfig.attendees.companionPreview.badge}
-                  </span>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-white/75">
-                    {festivalConfig.attendees.companionPreview.subtitle}
-                  </span>
-                </div>
-
-                <h3 className="mt-4 font-display text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
-                  {festivalConfig.attendees.companionPreview.title}
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-white/85 sm:text-base">
-                  {festivalConfig.attendees.companionPreview.description}
-                </p>
-
-                <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-                  {festivalConfig.attendees.companionPreview.features.map((feat) => (
-                    <li
-                      key={feat.label}
-                      className="rounded-2xl border border-white/10 bg-white/5 p-3.5"
-                    >
-                      <p className="flex items-center gap-2 font-display text-sm font-bold text-white">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emmf-pink text-white">
-                          <CheckIcon className="h-3 w-3" />
-                        </span>
-                        {feat.label}
-                      </p>
-                      <p className="mt-1 pl-7 text-xs text-white/75">{feat.detail}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Interactive Mobile Companion Mockup Frame */}
-              <div className="lg:col-span-5">
-                <div className="mx-auto max-w-sm rounded-[2rem] border-4 border-white/20 bg-emmf-plumLight p-4 shadow-glow">
-                  <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-white/20" />
-                  <div className="rounded-2xl bg-emmf-hero p-4 text-white">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-xs font-black uppercase tracking-wider">
-                        EMMF Event Companion
-                      </span>
-                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
-                        PREVIEW
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-white/85">
-                      East Main St • Oct 9, 2027
-                    </p>
-                  </div>
-
-                  {/* Interactive Preview Tabs */}
-                  <div
-                    role="tablist"
-                    aria-label="Event-Day Companion preview tabs"
-                    className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-white/10 p-1 text-[11px] font-bold"
-                  >
-                    {[
-                      { id: 'schedule', label: 'Lineup' },
-                      { id: 'map', label: 'Mile Map' },
-                      { id: 'vote', label: 'QR Vote' },
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={companionTab === tab.id}
-                        onClick={() => setCompanionTab(tab.id)}
-                        className={`rounded-lg py-1.5 transition ${
-                          companionTab === tab.id
-                            ? 'bg-white text-emmf-indigo shadow-sm'
-                            : 'text-white/80 hover:text-white'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Preview Tab Content */}
-                  <div className="mt-3 min-h-[175px] rounded-2xl border border-white/10 bg-emmf-plum p-3.5 text-xs">
-                    {companionTab === 'schedule' && (
-                      <div className="space-y-2.5">
-                        {festivalConfig.attendees.companionPreview.sampleSlots.map((slot) => (
-                          <div
-                            key={slot.time}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2"
-                          >
-                            <div>
-                              <p className="font-bold text-white">{slot.act}</p>
-                              <p className="text-[11px] text-white/65">{slot.stage}</p>
-                            </div>
-                            <div className="text-right">
-                              <span className="block font-display text-[11px] font-extrabold text-emmf-coral">
-                                {slot.time}
-                              </span>
-                              <span className="text-[10px] text-white/60">{slot.tag}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {companionTab === 'map' && (
-                      <div className="space-y-3">
-                        <div className="rounded-xl border border-dashed border-white/25 bg-emmf-indigo/25 p-3">
-                          <p className="font-display text-[11px] font-bold uppercase tracking-wider text-emmf-coral">
-                            The Mason Mile Corridor
-                          </p>
-                          {/* Stylized SVG Mason Mile corridor */}
-                          <svg
-                            viewBox="0 0 260 72"
-                            className="mt-2 h-16 w-full"
-                            aria-hidden="true"
-                          >
-                            <line
-                              x1="16"
-                              y1="38"
-                              x2="244"
-                              y2="38"
-                              stroke="#FFFFFF"
-                              strokeOpacity="0.45"
-                              strokeWidth="4"
-                              strokeDasharray="6 4"
-                            />
-                            <circle cx="24" cy="38" r="7" fill="#F25C3B" />
-                            <circle cx="92" cy="38" r="7" fill="#E91E63" />
-                            <circle cx="164" cy="38" r="7" fill="#E91E63" />
-                            <circle cx="236" cy="38" r="7" fill="#F25C3B" />
-                            <text x="10" y="64" fill="#FFFFFF" fillOpacity="0.8" fontSize="9">
-                              Mason-Montg.
-                            </text>
-                            <text x="195" y="64" fill="#FFFFFF" fillOpacity="0.8" fontSize="9">
-                              Dawson St
-                            </text>
-                            <text x="72" y="20" fill="#FFFFFF" fontSize="9" fontWeight="bold">
-                              Porches • Food Trucks • WC
-                            </text>
-                          </svg>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 text-[10px]">
-                          <span className="rounded-full bg-emmf-pink/25 px-2.5 py-1 text-white">
-                            15+ Stages
-                          </span>
-                          <span className="rounded-full bg-emmf-coral/25 px-2.5 py-1 text-white">
-                            Food Truck Zone
-                          </span>
-                          <span className="rounded-full bg-white/15 px-2.5 py-1 text-white">
-                            Restrooms &amp; Parking
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    {companionTab === 'vote' && (
-                      <div className="flex flex-col items-center justify-center py-3 text-center">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emmf-cta text-white shadow-glow">
-                          <QrCodeIcon className="h-6 w-6" />
-                        </span>
-                        <p className="mt-3 font-display text-sm font-extrabold text-white">
-                          Event-Day Fan Voting
-                        </p>
-                        <p className="mt-1 text-[11px] leading-relaxed text-white/75">
-                          Scan stage QR codes on October 9, 2027 to vote for your favorite act and
-                          help award the Musician Cash Prize Pot!
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          {/* Embedded Festival Map & Guide Section */}
+          <FestivalMapSection mapsConfig={festivalConfig.media.maps} />
         </div>
       </section>
 
       {/* =====================================================================
-          3. PHOTO & VIDEO GALLERY — COMING SOON STRIP (Deep Plum Surface)
+          3. SCENES FROM THE MASON MILE — DYNAMIC BENTO MOSAIC
          ===================================================================== */}
-      <section className="relative overflow-hidden bg-emmf-plum py-14 text-white sm:py-16">
-        <div className="bg-grid-pattern-light absolute inset-0 opacity-45" aria-hidden="true" />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 font-display text-xs font-extrabold uppercase tracking-widest text-emmf-coral">
-                <CameraIcon className="h-3.5 w-3.5" />
-                {festivalConfig.galleryComingSoon.eyebrow}
-              </span>
-              <h2 className="mt-3 font-display text-2xl font-black uppercase tracking-tight text-white sm:text-3xl">
-                {festivalConfig.galleryComingSoon.heading}
-              </h2>
-              <p className="mt-2 max-w-2xl text-sm text-white/80 sm:text-base">
-                {festivalConfig.galleryComingSoon.description}
-              </p>
-            </div>
-            <a
-              href={`mailto:${festivalConfig.event.contactEmail}?subject=EMMF%20Photos%20%26%20Video%20Submission`}
-              className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-white/20 md:self-auto"
-            >
-              <MailIcon className="h-4 w-4" />
-              Share Past Photos
-            </a>
-          </div>
-
-          {/* 4 Poster-Styled Placeholder Gallery Frames */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {festivalConfig.galleryComingSoon.frames.map((frame, index) => (
-              <div
-                key={frame.title}
-                className={`group relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br ${frame.accent} p-5`}
-              >
-                <div className="bg-dot-pattern-light absolute inset-0 opacity-50" aria-hidden="true" />
-                <div className="relative flex min-h-[140px] flex-col justify-between">
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-emmf-plum/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                      Reel 0{index + 1} • Coming Soon
-                    </span>
-                    <MusicNoteIcon className="h-5 w-5 text-white/75" />
-                  </div>
-                  <div className="mt-6">
-                    <h3 className="font-display text-base font-extrabold text-white">
-                      {frame.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-white/85">{frame.subtitle}</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <ScenesBentoMosaic
+        eyebrow={festivalConfig.scenesGallery.eyebrow}
+        heading={festivalConfig.scenesGallery.heading}
+        description={festivalConfig.scenesGallery.description}
+        photos={festivalConfig.media.photos}
+        videos={festivalConfig.media.videos}
+        contactEmail={festivalConfig.event.contactEmail}
+      />
 
       {/* =====================================================================
           4. FOR MUSICIANS OVERVIEW (#musicians)
@@ -509,8 +304,50 @@ export function HomePage() {
               </ul>
             </div>
 
-            {/* Right Column: Built-In Promo & Repost Kit Callout + CTA */}
-            <div className="space-y-6 lg:col-span-5 lg:pt-12">
+            {/* Right Column: Featured 2027 Musician Postcard + Promo Kit + CTA */}
+            <div className="space-y-6 lg:col-span-5 lg:pt-2">
+              {festivalConfig.media.artwork.musicianPostcard && (
+                <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-card">
+                  <div className="bg-emmf-lavender/60 p-3 sm:p-4">
+                    <a
+                      href={festivalConfig.media.artwork.musicianPostcard.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block overflow-hidden rounded-2xl border border-emmf-indigo/10 shadow-md"
+                    >
+                      <img
+                        src={festivalConfig.media.artwork.musicianPostcard.imageSrc}
+                        alt={festivalConfig.media.artwork.musicianPostcard.imageAlt}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[3/2] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                      />
+                    </a>
+                  </div>
+                  <div className="p-5 sm:p-6">
+                    <span className="inline-flex items-center rounded-full bg-emmf-lavender px-3 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-emmf-indigo">
+                      {festivalConfig.media.artwork.musicianPostcard.badge}
+                    </span>
+                    <h3 className="mt-2.5 font-display text-lg font-black text-emmf-plum">
+                      {festivalConfig.media.artwork.musicianPostcard.title}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                      {festivalConfig.media.artwork.musicianPostcard.description}
+                    </p>
+                    <a
+                      href={festivalConfig.media.artwork.musicianPostcard.pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download="EMMF-2027-Musician-Postcard.pdf"
+                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-emmf-indigo bg-emmf-indigo px-5 py-3 font-display text-xs font-black uppercase tracking-wider text-white transition hover:bg-emmf-purple hover:border-emmf-purple"
+                    >
+                      <DownloadIcon className="h-4 w-4" />
+                      {festivalConfig.media.artwork.musicianPostcard.downloadLabel}
+                    </a>
+                  </div>
+                </div>
+              )}
+
               <div className="relative overflow-hidden rounded-3xl bg-emmf-hero p-6 text-white shadow-glow sm:p-8">
                 <div className="bg-dot-pattern-light absolute inset-0 opacity-60" aria-hidden="true" />
                 <div className="relative">

@@ -16,6 +16,12 @@
  * After editing, run `npm run build` (or push to `main` for GitHub Pages).
  */
 
+const BASE_URL = import.meta.env.BASE_URL || './';
+const mediaUrl = (relativePath) => {
+  const normalizedBase = BASE_URL.endsWith('/') ? BASE_URL : `${BASE_URL}/`;
+  return `${normalizedBase}${relativePath.replace(/^\/+/, '')}`;
+};
+
 export const festivalConfig = {
   // --------------------------------------------------------------------------
   // 1. CORE EVENT DETAILS
@@ -126,35 +132,200 @@ export const festivalConfig = {
   },
 
   // --------------------------------------------------------------------------
-  // 4. PHOTO & VIDEO GALLERY PLACEHOLDER STRIP
+  // 4. MEDIA REGISTRY (Photos, Highlight Videos, Maps & Future Artwork)
   // --------------------------------------------------------------------------
-  galleryComingSoon: {
-    eyebrow: 'Festival Highlights',
-    heading: 'Photo & Video Gallery — Coming Soon',
-    description:
-      'Official 2026 recap clips and 2027 event photography will live right here. Have photos or reels from past East Main Music Fests? Share them with our team!',
-    frames: [
+  media: {
+    heroFallbackPhoto: mediaUrl('media/photos/porch-east-main-salon.webp'),
+    videos: [
       {
-        title: 'Front Porch Sets',
-        subtitle: 'Intimate acoustic & full-band performances',
-        accent: 'from-emmf-indigo to-emmf-purple',
+        id: 'highlight-2026',
+        title: '2026 Live Canopy Set',
+        caption: 'Live acoustic performance under the Elison Roofing canopy on East Main Street (2026)',
+        year: '2026',
+        src: mediaUrl('media/videos/highlight-2026.mp4'),
+        poster: mediaUrl('media/videos/highlight-2026-poster.webp'),
       },
       {
-        title: 'The Mason Mile Crowd',
-        subtitle: 'Neighbors, families & music lovers downtown',
-        accent: 'from-emmf-purple to-emmf-magenta',
-      },
-      {
-        title: 'Eateries & Food Trucks',
-        subtitle: 'Local flavors & festival-day specials',
-        accent: 'from-emmf-magenta to-emmf-pink',
-      },
-      {
-        title: 'Community Spotlight',
-        subtitle: 'Volunteers, punch cards & QR fan voting',
-        accent: 'from-emmf-pink to-emmf-coral',
+        id: 'highlight-2025',
+        title: '2025 Front Porch Session',
+        caption: 'Live acoustic porch session along The Mason Mile (2025)',
+        year: '2025',
+        src: mediaUrl('media/videos/highlight-2025.mp4'),
+        poster: mediaUrl('media/videos/highlight-2025-poster.webp'),
       },
     ],
+    photos: [
+      {
+        id: 'porch-little-rascals',
+        src: mediaUrl('media/photos/porch-little-rascals.webp'),
+        alt: 'Acoustic guitarist singing on the pumpkin-lined front porch at Little Rascals',
+        caption: 'Front Porch Acoustic Set • Little Rascals',
+        year: '2024',
+      },
+      {
+        id: 'porch-cigar-manor',
+        src: mediaUrl('media/photos/porch-cigar-manor.webp'),
+        alt: 'Acoustic duo performing live on the brick front porch at 118 East Main',
+        caption: 'Porch Stage Duo • 118 East Main',
+        year: '2024',
+      },
+      {
+        id: 'strings-ensemble-outdoor',
+        src: mediaUrl('media/photos/strings-ensemble-outdoor.webp'),
+        alt: 'Youth string ensemble playing violins and cello outdoors along The Mason Mile',
+        caption: 'Youth String Ensemble • Outdoor Stage',
+        year: '2024',
+      },
+      {
+        id: 'porch-east-main-salon',
+        src: mediaUrl('media/photos/porch-east-main-salon.webp'),
+        alt: 'Keyboardist performing on the East Main Salon porch for neighbors gathered along the sidewalk',
+        caption: 'Porch Keys & Crowd • East Main Salon',
+        year: '2024',
+      },
+      {
+        id: 'sidewalk-pop-revolution',
+        src: mediaUrl('media/photos/sidewalk-pop-revolution.webp'),
+        alt: 'Two musicians performing on the sunny sidewalk outside Pop Revolution Art Gallery',
+        caption: 'Sidewalk Set • Pop Revolution',
+        year: '2024',
+      },
+      {
+        id: 'volunteer-golf-cart-2026',
+        src: mediaUrl('media/photos/volunteer-golf-cart-2026.webp'),
+        alt: 'East Main Music Fest volunteer driving a festival shuttle cart along East Main Street',
+        caption: 'Volunteer Shuttle • The Mason Mile',
+        year: '2026',
+      },
+      {
+        id: 'wild-forrest-pop-revolution-2026',
+        src: mediaUrl('media/photos/wild-forrest-pop-revolution-2026.webp'),
+        alt: 'Wild Forrest Blakkberri performing guitar and harmonica outside Art by Deepa and Pop Revolution',
+        caption: 'Wild Forrest Blakkberri • Pop Revolution',
+        year: '2026',
+      },
+      {
+        id: 'acoustic-porch-118-east-main-2026',
+        src: mediaUrl('media/photos/acoustic-porch-118-east-main-2026.webp'),
+        alt: 'Solo acoustic performer playing on the historic 1881 porch at 118 East Main Street',
+        caption: 'Historic Porch Stage • 118 East Main',
+        year: '2026',
+      },
+      {
+        id: 'sidewalk-stage-art-by-deepa-2026',
+        src: mediaUrl('media/photos/sidewalk-stage-art-by-deepa-2026.webp'),
+        alt: 'Performer and festival guests outside Art by Deepa Studio & Gallery on East Main Street',
+        caption: 'Gallery Sidewalk Stage • Art by Deepa',
+        year: '2026',
+      },
+      {
+        id: 'family-yard-games-2026',
+        src: mediaUrl('media/photos/family-yard-games-2026.webp'),
+        alt: 'Kids enjoying giant yard games in Downtown Mason during East Main Music Fest',
+        caption: 'Family Fun & Yard Games • Downtown Mason',
+        year: '2026',
+      },
+      {
+        id: 'jazz-band-common-beer-2025',
+        src: mediaUrl('media/photos/jazz-band-common-beer-2025.webp'),
+        alt: 'Live jazz quartet with saxophone, trumpet, keys, and guitar under The Common Beer Co. tent',
+        caption: 'Live Jazz Set • The Common Beer Co.',
+        year: '2025',
+      },
+      {
+        id: 'porch-acoustic-crowd-2025',
+        src: mediaUrl('media/photos/porch-acoustic-crowd-2025.webp'),
+        alt: 'Acoustic performer playing on a Downtown Mason porch while neighbors relax on the steps',
+        caption: 'Neighborhood Porch Listening • East Main St',
+        year: '2025',
+      },
+      {
+        id: 'adesso-patio-volunteers-2025',
+        src: mediaUrl('media/photos/adesso-patio-volunteers-2025.webp'),
+        alt: 'Make The Mile volunteers and live music fans smiling outside Adesso Coffee patio',
+        caption: 'Make The Mile Crew • Adesso Coffee Patio',
+        year: '2025',
+      },
+      {
+        id: 'violin-duet-mason-mile-2025',
+        src: mediaUrl('media/photos/violin-duet-mason-mile-2025.webp'),
+        alt: 'Two young violinists performing an outdoor classical and pop duet along East Main',
+        caption: 'Outdoor Violin Duet • The Mason Mile',
+        year: '2025',
+      },
+      {
+        id: 'sarah-horstman-porch-2025',
+        src: mediaUrl('media/photos/sarah-horstman-porch-2025.webp'),
+        alt: 'Sarah Horstman singing and playing acoustic guitar on a Downtown Mason front porch with Venmo QR banner',
+        caption: 'Sarah Horstman • Front Porch Stage',
+        year: '2025',
+      },
+      {
+        id: 'food-trucks-sign-sunset-2025',
+        src: mediaUrl('media/photos/food-trucks-sign-sunset-2025.webp'),
+        alt: 'Food Trucks directional sign with green balloons along East Main Street at golden hour',
+        caption: 'Golden Hour Along East Main • Food Truck Row',
+        year: '2025',
+      },
+    ],
+    maps: {
+      badge: '2025–2026 Reference Maps • 2027 Venues Coming Fall 2027',
+      heading: 'Festival Map & Guide',
+      subheading:
+        'Explore the Mason Mile corridor from Mason-Montgomery Rd to Kings Mills & Dawson St. Tap any festival map to zoom in on porch stages, patios, food trucks, and public parking.',
+      pdfUrl: mediaUrl('media/maps/emmf-map-and-guide.pdf'),
+      pdfLabel: 'Download Map & Guide (PDF)',
+      googleMapsEmbedUrl:
+        'https://maps.google.com/maps?q=126+E+Main+St,+Mason,+OH+45040&t=&z=16&ie=UTF8&iwloc=&output=embed',
+      googleMapsDirectionsUrl:
+        'https://www.google.com/maps/dir/?api=1&destination=126+E+Main+St,+Mason,+OH+45040',
+      items: [
+        {
+          id: 'map-2026',
+          tabLabel: '2026 Event Map',
+          title: '2026 East Main Music Fest Map',
+          subtitle: '14 Downtown Mason stops including porches, patios, Adesso, The Common & Food Trucks',
+          src: mediaUrl('media/maps/map-2026.webp'),
+          alt: '2026 East Main Music Fest illustrated map showing 14 performance venues and food trucks along East Main Street in Mason, Ohio',
+        },
+        {
+          id: 'map-2025',
+          tabLabel: '2025 Event Map',
+          title: '2025 East Main Music Fest Map',
+          subtitle: '15 Downtown Mason performance venues, parking areas, and after-party spots',
+          src: mediaUrl('media/maps/map-2025.webp'),
+          alt: '2025 East Main Music Fest illustrated map showing 15 performance venues and parking along East Main Street in Mason, Ohio',
+        },
+        {
+          id: 'schedule-2026',
+          tabLabel: '2026 Schedule Guide',
+          title: '2026 Artist Schedule & Brochure',
+          subtitle: 'Reference lineup & time slots from October 10, 2026',
+          src: mediaUrl('media/maps/schedule-2026.webp'),
+          alt: '2026 East Main Music Fest brochure cover and artist set schedule for October 10, 2026',
+        },
+      ],
+    },
+    artwork: {
+      musicianPostcard: {
+        badge: 'Official 2027 Print Postcard',
+        title: '2027 Musician Callout Postcard',
+        description:
+          'Share with local bands, solo artists, and music teachers — includes the October 9, 2027 details and performer QR code.',
+        imageSrc: mediaUrl('media/artwork/musician-postcard-2027.webp'),
+        imageAlt:
+          'East Main Music Fest 2027 Musician Callout Postcard — Saturday, October 9, 2027, 3:00 to 7:00 PM on East Main Street in Downtown Mason with performer interest QR code',
+        pdfUrl: mediaUrl('media/artwork/emmf-2027-musician-postcard.pdf'),
+        downloadLabel: 'Download Printable Postcard (PDF)',
+      },
+    },
+  },
+
+  scenesGallery: {
+    eyebrow: 'Live From Downtown Mason',
+    heading: 'Scenes from the Mason Mile',
+    description:
+      'Real moments from past East Main Music Fests — porch performances, sidewalk stages, local eateries, and neighbors strolling Downtown Mason. Hover to pause rotation or click any photo to view full size.',
   },
 
   // --------------------------------------------------------------------------

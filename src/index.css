@@ -65,6 +65,11 @@
     animation: emmf-note-float-4 26s ease-in-out infinite;
     will-change: transform, opacity;
   }
+
+  .animate-slow-zoom {
+    animation: emmf-slow-zoom 12s ease-out forwards;
+    will-change: transform;
+  }
 }
 
 @keyframes emmf-note-float-1 {
@@ -139,11 +144,21 @@
   }
 }
 
+@keyframes emmf-slow-zoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-note-float-1,
   .animate-note-float-2,
   .animate-note-float-3,
-  .animate-note-float-4 {
+  .animate-note-float-4,
+  .animate-slow-zoom {
     animation: none;
     will-change: auto;
   }

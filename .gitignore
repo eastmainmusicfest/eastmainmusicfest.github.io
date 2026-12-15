@@ -21,6 +21,9 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 
+# Raw unoptimized media assets
+emmf-raw/
+
 # Editor & OS files
 .vscode/*
 !.vscode/extensions.json
