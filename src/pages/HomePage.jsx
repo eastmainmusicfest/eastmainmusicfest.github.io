@@ -58,24 +58,27 @@ export function HomePage() {
       {/* =====================================================================
           1. HERO SECTION (Bold Poster-Inspired Purple-to-Pink Gradient + Ambient Motion)
          ===================================================================== */}
-      <section className="relative overflow-hidden bg-emmf-plum text-white">
+      <section className="relative isolate overflow-hidden bg-emmf-plum text-white">
         <HeroAmbientVideo
           videos={festivalConfig.media.videos}
+          photos={festivalConfig.media.photos}
           fallbackPhoto={festivalConfig.media.heroFallbackPhoto}
         />
         {/* Purple-to-pink gradient overlay letting ~28% of ambient motion breathe through */}
         <div
-          className="bg-emmf-hero pointer-events-none absolute inset-0 opacity-[0.72]"
+          className="bg-emmf-hero pointer-events-none absolute inset-0 z-[1] opacity-[0.72]"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-emmf-plum/30 via-transparent to-emmf-plum/15"
+          className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-emmf-plum/30 via-transparent to-emmf-plum/15"
           aria-hidden="true"
         />
-        <div className="bg-dot-pattern-light absolute inset-0 opacity-65" aria-hidden="true" />
-        <PosterBackgroundAccents dense />
+        <div className="bg-dot-pattern-light pointer-events-none absolute inset-0 z-[3] opacity-65" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 z-[4]" aria-hidden="true">
+          <PosterBackgroundAccents dense />
+        </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pt-16">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pt-16">
           {/* Top Status / Pill Badge */}
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1.5 font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-white backdrop-blur-sm sm:text-xs">

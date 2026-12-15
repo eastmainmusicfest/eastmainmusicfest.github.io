@@ -41,14 +41,21 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
+const TILE_KEN_BURNS = [
+  'animate-ken-burns-1',
+  'animate-ken-burns-2',
+  'animate-ken-burns-3',
+  'animate-ken-burns-4',
+];
+
 /**
- * Dual-buffer crossfading photo tile (1000ms opacity transition + subtle slow zoom).
+ * Dual-buffer crossfading photo tile (1000ms opacity transition + varied Ken Burns zoom/pan).
  * Avoids any white flash or remount flicker while keeping alt text accurate.
  */
-function RotatingPhotoTile({ photo, onOpen, className = '', reducedMotion }) {
+function RotatingPhotoTile({ photo, onOpen, className = '', reducedMotion, tileSeed = 0 }) {
   const [layers, setLayers] = useState(() => [
-    { photo, key: `${photo.id}-init-0` },
-    { photo, key: `${photo.id}-init-1` },
+    { photo, key: `${photo.id}-init-0`, kb: TILE_KEN_BURNS[tileSeed % TILE_KEN_BURNS.length] },
+    { photo, key: `${photo.id}-init-1`, kb: TILE_KEN_BURNS[(tileSeed + 1) % TILE_KEN_BURNS.length] },
   ]);
   const [activeLayer, setActiveLayer] = useState(0);
   const currentIdRef = useRef(photo.id);
@@ -60,14 +67,15 @@ function RotatingPhotoTile({ photo, onOpen, className = '', reducedMotion }) {
     const nextLayer = activeLayer === 0 ? 1 : 0;
     seqRef.current += 1;
     const nextKey = `${photo.id}-${seqRef.current}`;
+    const nextKb = TILE_KEN_BURNS[(tileSeed + seqRef.current) % TILE_KEN_BURNS.length];
 
     setLayers((prev) => {
       const copy = [...prev];
-      copy[nextLayer] = { photo, key: nextKey };
+      copy[nextLayer] = { photo, key: nextKey, kb: nextKb };
       return copy;
     });
     setActiveLayer(nextLayer);
-  }, [photo, activeLayer]);
+  }, [photo, activeLayer, tileSeed]);
 
   const activePhoto = layers[activeLayer]?.photo || photo;
 
@@ -76,22 +84,29 @@ function RotatingPhotoTile({ photo, onOpen, className = '', reducedMotion }) {
       type="button"
       onClick={() => onOpen(activePhoto)}
       aria-label={`View photo: ${activePhoto.caption}`}
-      className={`group relative overflow-hidden rounded-2xl border border-white/15 bg-emmf-plumLight text-left shadow-lg focus-visible:ring-2 focus-visible:ring-emmf-coral ${className}`}
+      className={`group relative isolate overflow-hidden rounded-2xl border border-white/15 bg-emmf-plumLight text-left shadow-lg focus-visible:ring-2 focus-visible:ring-emmf-coral ${className}`}
     >
       {layers.map((layer, idx) => {
         const isActive = idx === activeLayer;
         return (
-          <img
-            key={layer.key}
-            src={layer.photo.src}
-            alt={isActive ? layer.photo.alt : ''}
-            aria-hidden={!isActive}
-            loading="lazy"
-            decoding="async"
-            className={`absolute inset-0 h-full w-full object-cover object-[center_28%] transition-opacity duration-1000 ease-in-out ${
+          <div
+            key={idx}
+            className={`absolute inset-0 overflow-hidden transition-opacity duration-1000 ease-in-out ${
               isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0'
-            } ${!reducedMotion && isActive ? 'animate-slow-zoom' : ''}`}
-          />
+            }`}
+          >
+            <img
+              key={layer.key}
+              src={layer.photo.src}
+              alt={isActive ? layer.photo.alt : ''}
+              aria-hidden={!isActive}
+              loading="lazy"
+              decoding="async"
+              className={`h-full w-full object-cover object-[center_28%] ${
+                !reducedMotion ? layer.kb : ''
+              }`}
+            />
+          </div>
         );
       })}
 
@@ -499,6 +514,7 @@ export function ScenesBentoMosaic({
               photo={visiblePhotos[0]}
               onOpen={handleOpenPhoto}
               reducedMotion={reducedMotion}
+              tileSeed={0}
               className="h-60 sm:h-64 lg:col-span-5 lg:h-[262px]"
             />
           )}
@@ -508,6 +524,7 @@ export function ScenesBentoMosaic({
               photo={visiblePhotos[1]}
               onOpen={handleOpenPhoto}
               reducedMotion={reducedMotion}
+              tileSeed={1}
               className="h-60 sm:h-64 lg:col-span-3 lg:h-[262px]"
             />
           )}
@@ -517,6 +534,7 @@ export function ScenesBentoMosaic({
               photo={visiblePhotos[2]}
               onOpen={handleOpenPhoto}
               reducedMotion={reducedMotion}
+              tileSeed={2}
               className="h-60 sm:h-64 lg:col-span-3 lg:h-[262px]"
             />
           )}
@@ -526,6 +544,7 @@ export function ScenesBentoMosaic({
               photo={visiblePhotos[3]}
               onOpen={handleOpenPhoto}
               reducedMotion={reducedMotion}
+              tileSeed={3}
               className="h-60 sm:h-64 lg:col-span-5 lg:h-[262px]"
             />
           )}

@@ -70,6 +70,26 @@
     animation: emmf-slow-zoom 12s ease-out forwards;
     will-change: transform;
   }
+
+  .animate-ken-burns-1 {
+    animation: emmf-ken-burns-1 8.5s ease-in-out forwards;
+    will-change: transform;
+  }
+
+  .animate-ken-burns-2 {
+    animation: emmf-ken-burns-2 8.5s ease-in-out forwards;
+    will-change: transform;
+  }
+
+  .animate-ken-burns-3 {
+    animation: emmf-ken-burns-3 8.5s ease-in-out forwards;
+    will-change: transform;
+  }
+
+  .animate-ken-burns-4 {
+    animation: emmf-ken-burns-4 8.5s ease-in-out forwards;
+    will-change: transform;
+  }
 }
 
 @keyframes emmf-note-float-1 {
@@ -153,12 +173,52 @@
   }
 }
 
+@keyframes emmf-ken-burns-1 {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.15) translate3d(-2.5%, -2%, 0);
+  }
+}
+
+@keyframes emmf-ken-burns-2 {
+  0% {
+    transform: scale(1.15) translate3d(2.5%, -1.5%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(-2%, 1.5%, 0);
+  }
+}
+
+@keyframes emmf-ken-burns-3 {
+  0% {
+    transform: scale(1.03) translate3d(-2.5%, 1.5%, 0);
+  }
+  100% {
+    transform: scale(1.16) translate3d(2%, -2%, 0);
+  }
+}
+
+@keyframes emmf-ken-burns-4 {
+  0% {
+    transform: scale(1.15) translate3d(-2%, -2%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(2.5%, 1.5%, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-note-float-1,
   .animate-note-float-2,
   .animate-note-float-3,
   .animate-note-float-4,
-  .animate-slow-zoom {
+  .animate-slow-zoom,
+  .animate-ken-burns-1,
+  .animate-ken-burns-2,
+  .animate-ken-burns-3,
+  .animate-ken-burns-4 {
     animation: none;
     will-change: auto;
   }
