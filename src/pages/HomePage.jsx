@@ -48,6 +48,7 @@ function AttendeeCardIcon({ icon }) {
 
 export function HomePage() {
   const [foodTruckOpen, setFoodTruckOpen] = useState(false);
+  const showPhotosAndVideos = Boolean(festivalConfig.media.photosAndVideosEnabled);
 
   const scrollToAttendees = () => {
     scrollToSection('attendees');
@@ -56,24 +57,37 @@ export function HomePage() {
   return (
     <div>
       {/* =====================================================================
-          1. HERO SECTION (Bold Poster-Inspired Purple-to-Pink Gradient + Ambient Motion)
+          1. HERO SECTION (Bold Poster-Inspired Purple-to-Pink Gradient + Optional Ambient Motion)
          ===================================================================== */}
-      <section className="relative isolate overflow-hidden bg-emmf-plum text-white">
-        <HeroAmbientVideo
-          videos={festivalConfig.media.videos}
-          photos={festivalConfig.media.photos}
-          fallbackPhoto={festivalConfig.media.heroFallbackPhoto}
-        />
-        {/* Purple-to-pink gradient overlay letting ~28% of ambient motion breathe through */}
+      <section
+        className={`relative isolate overflow-hidden text-white ${
+          showPhotosAndVideos ? 'bg-emmf-plum' : 'bg-emmf-hero'
+        }`}
+      >
+        {showPhotosAndVideos && (
+          <>
+            <HeroAmbientVideo
+              videos={festivalConfig.media.videos}
+              photos={festivalConfig.media.photos}
+              fallbackPhoto={festivalConfig.media.heroFallbackPhoto}
+            />
+            {/* Purple-to-pink gradient overlay letting ~28% of ambient motion breathe through */}
+            <div
+              className="bg-emmf-hero pointer-events-none absolute inset-0 z-[1] opacity-[0.72]"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-emmf-plum/30 via-transparent to-emmf-plum/15"
+              aria-hidden="true"
+            />
+          </>
+        )}
         <div
-          className="bg-emmf-hero pointer-events-none absolute inset-0 z-[1] opacity-[0.72]"
+          className={`bg-dot-pattern-light pointer-events-none absolute inset-0 z-[3] ${
+            showPhotosAndVideos ? 'opacity-65' : 'opacity-75'
+          }`}
           aria-hidden="true"
         />
-        <div
-          className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-r from-emmf-plum/30 via-transparent to-emmf-plum/15"
-          aria-hidden="true"
-        />
-        <div className="bg-dot-pattern-light pointer-events-none absolute inset-0 z-[3] opacity-65" aria-hidden="true" />
         <div className="pointer-events-none absolute inset-0 z-[4]" aria-hidden="true">
           <PosterBackgroundAccents dense />
         </div>
@@ -257,21 +271,25 @@ export function HomePage() {
       {/* =====================================================================
           3. SCENES FROM THE MASON MILE — DYNAMIC BENTO MOSAIC
          ===================================================================== */}
-      <ScenesBentoMosaic
-        eyebrow={festivalConfig.scenesGallery.eyebrow}
-        heading={festivalConfig.scenesGallery.heading}
-        description={festivalConfig.scenesGallery.description}
-        photos={festivalConfig.media.photos}
-        videos={festivalConfig.media.videos}
-        contactEmail={festivalConfig.event.contactEmail}
-      />
+      {showPhotosAndVideos && (
+        <ScenesBentoMosaic
+          eyebrow={festivalConfig.scenesGallery.eyebrow}
+          heading={festivalConfig.scenesGallery.heading}
+          description={festivalConfig.scenesGallery.description}
+          photos={festivalConfig.media.photos}
+          videos={festivalConfig.media.videos}
+          contactEmail={festivalConfig.event.contactEmail}
+        />
+      )}
 
       {/* =====================================================================
           4. FOR MUSICIANS OVERVIEW (#musicians)
          ===================================================================== */}
       <section
         id="musicians"
-        className="scroll-mt-20 bg-emmf-offwhite py-16 sm:py-20"
+        className={`scroll-mt-20 bg-emmf-offwhite py-16 sm:py-20 ${
+          showPhotosAndVideos ? '' : 'border-t border-slate-200/80'
+        }`}
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid items-start gap-10 lg:grid-cols-12">

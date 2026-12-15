@@ -8,6 +8,8 @@
  * on the website is controlled from this single file.
  *
  * - Want to hide a social media platform? Set `enabled: false` on that item.
+ * - Want to show or hide festival photos & videos? Toggle
+ *   `media.photosAndVideosEnabled` between `true` and `false`.
  * - Want to update the fundraising progress bar? Edit `fundraising.raisedAmount`
  *   and `fundraising.goalAmount`.
  * - Want to point "Donate Now" to a live GoFundMe or MADE CDC portal?
@@ -135,6 +137,9 @@ export const festivalConfig = {
   // 4. MEDIA REGISTRY (Photos, Highlight Videos, Maps & Future Artwork)
   // --------------------------------------------------------------------------
   media: {
+    // Set to `true` once photo/video usage permissions are confirmed to re-enable
+    // both the hero ambient video/photo backdrop and the "Scenes from the Mason Mile" gallery.
+    photosAndVideosEnabled: false,
     heroFallbackPhoto: mediaUrl('media/photos/porch-east-main-salon.webp'),
     videos: [
       {
