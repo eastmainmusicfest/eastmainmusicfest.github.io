@@ -3,36 +3,38 @@
  * EAST MAIN MUSIC FEST — FORM SUBMISSION SERVICE
  * ============================================================================
  *
- * PROTOTYPE MODE (DEFAULT):
+ * LIVE MODE (GOOGLE WORKSPACE / WEBHOOK):
+ * Set `VITE_FORM_ENDPOINT` (in `.env` or GitHub Actions Variables/Secrets) to
+ * your deployed Google Apps Script Web App URL:
+ *   https://script.google.com/macros/s/.../exec
+ *
+ * Google Apps Script Web Apps do not respond to CORS OPTIONS preflight
+ * requests, so when posting to `script.google.com` we send a CORS-safelisted
+ * `Content-Type: text/plain;charset=utf-8` request with the JSON string body
+ * and follow redirects to read the real JSON response.
+ *
+ * PROTOTYPE MODE (FALLBACK WHEN `VITE_FORM_ENDPOINT` IS BLANK):
  * Submissions are validated and stored locally in the browser's `localStorage`
- * so committee members and MADE CDC stakeholders can test forms offline or on
- * GitHub Pages and download clean JSON records.
+ * so committee members can demo all forms offline with JSON export.
  *
- * PRODUCTION WIRING GUIDE (FOR MADE CDC / DEVELOPERS):
- * Set `VITE_FORM_ENDPOINT` in your `.env` file (or replace `CONFIG.endpoint`
- * below) to send submissions to any backend:
- *
- * 1) Formspree:
- *    VITE_FORM_ENDPOINT=https://formspree.io/f/your_form_id
- *
- * 2) Google Sheets via Google Apps Script Web App:
- *    Deploy an Apps Script `doPost(e)` web app and set its URL as
- *    VITE_FORM_ENDPOINT (use `mode: 'no-cors'` if needed).
- *
- * 3) Wix Velo HTTP Function (e.g., if MADE CDC connects to their Wix site):
- *    Create `backend/http-functions.js` with `post_emmfSubmission(request)`
- *    and set VITE_FORM_ENDPOINT=https://www.madecdc.org/_functions/emmfSubmission
- *
- * 4) Custom Webhook / n8n / Make.com / Zapier / Local AI Machine API:
- *    Point VITE_FORM_ENDPOINT to your webhook URL to receive JSON payloads.
+ * See `google-workspace/SETUP.md` for full Google Sheets + Drive + Gmail setup.
  */
 
 const STORAGE_KEYS = {
   musician: 'emmf_2027_musician_submissions',
   foodTruck: 'emmf_2027_food_truck_submissions',
+  sponsor: 'emmf_2027_sponsor_submissions',
+  volunteer: 'emmf_2027_volunteer_submissions',
 };
 
-const FORM_ENDPOINT = import.meta.env?.VITE_FORM_ENDPOINT || '';
+const FORM_ENDPOINT = (import.meta.env?.VITE_FORM_ENDPOINT || '').trim();
+
+/**
+ * Returns true when a live remote form endpoint (e.g. Google Apps Script) is configured.
+ */
+export function isLiveFormEndpointConfigured() {
+  return Boolean(FORM_ENDPOINT);
+}
 
 /**
  * Generates a short human-readable reference ID for confirmation screens.
@@ -44,7 +46,7 @@ function createReferenceId(prefix) {
 }
 
 /**
- * Safely persists submission records to localStorage.
+ * Safely persists submission records to localStorage as a client-side backup.
  * Strips oversized base64 image data if localStorage quota is exceeded.
  */
 function saveToLocalStorage(storageKey, record) {
@@ -54,7 +56,6 @@ function saveToLocalStorage(storageKey, record) {
     window.localStorage.setItem(storageKey, JSON.stringify(existing));
     return { savedLocally: true };
   } catch {
-    // Fallback if uploaded preview images exceed browser localStorage quota
     try {
       const compactRecord = {
         ...record,
@@ -75,80 +76,132 @@ function saveToLocalStorage(storageKey, record) {
 }
 
 /**
- * Optional remote webhook POST when VITE_FORM_ENDPOINT is configured.
+ * Posts a submission record to the configured remote endpoint.
+ * Automatically uses CORS-safelisted `text/plain;charset=utf-8` for Google Apps Script.
  */
 async function postToRemoteEndpoint(payload) {
   if (!FORM_ENDPOINT) {
     return { mode: 'prototype-local', remoteDelivered: false };
   }
 
+  const isGoogleAppsScript = /script\.google(usercontent)?\.com/i.test(FORM_ENDPOINT);
+
   const response = await fetch(FORM_ENDPOINT, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
+    redirect: 'follow',
+    headers: isGoogleAppsScript
+      ? { 'Content-Type': 'text/plain;charset=utf-8' }
+      : {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
     body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
-    throw new Error(`Submission endpoint returned HTTP ${response.status}`);
+    throw new Error(`Submission endpoint returned HTTP ${response.status}. Please try again.`);
   }
 
-  return { mode: 'remote-webhook', remoteDelivered: true };
+  // Parse JSON response when available and check for application-level errors
+  let responseData = null;
+  try {
+    const text = await response.text();
+    if (text) {
+      responseData = JSON.parse(text);
+    }
+  } catch {
+    // Non-JSON 2xx responses (e.g. generic webhooks) are still treated as success
+  }
+
+  if (responseData && responseData.ok === false) {
+    throw new Error(responseData.error || 'Could not save your submission. Please try again.');
+  }
+
+  return {
+    mode: isGoogleAppsScript ? 'google-workspace' : 'remote-webhook',
+    remoteDelivered: true,
+    remoteMeta: responseData,
+  };
+}
+
+/**
+ * Shared submission pipeline for all 4 EMMF forms.
+ */
+async function submitFormRecord({ storageKey, prefix, formType, formData }) {
+  const { _hp = '', ...cleanData } = formData || {};
+
+  const record = {
+    referenceId: createReferenceId(prefix),
+    formType,
+    submittedAt: new Date().toISOString(),
+    data: cleanData,
+  };
+
+  // Remote delivery first so network/server errors surface cleanly to the user
+  const remoteResult = await postToRemoteEndpoint({ ...record, _hp });
+  const localResult = saveToLocalStorage(storageKey, record);
+
+  return {
+    ok: true,
+    record,
+    ...localResult,
+    ...remoteResult,
+  };
 }
 
 /**
  * Submit a 2027 Musician Registration Application.
- * @param {object} formData
  */
 export async function submitMusicianApplication(formData) {
-  const record = {
-    referenceId: createReferenceId('EMMF-ACT'),
+  return submitFormRecord({
+    storageKey: STORAGE_KEYS.musician,
+    prefix: 'EMMF-ACT',
     formType: 'musician-application-2027',
-    submittedAt: new Date().toISOString(),
-    data: formData,
-  };
-
-  const localResult = saveToLocalStorage(STORAGE_KEYS.musician, record);
-  const remoteResult = await postToRemoteEndpoint(record);
-
-  return {
-    ok: true,
-    record,
-    ...localResult,
-    ...remoteResult,
-  };
+    formData,
+  });
 }
 
 /**
  * Submit a 2027 Food Truck Interest Form.
- * @param {object} formData
  */
 export async function submitFoodTruckInterest(formData) {
-  const record = {
-    referenceId: createReferenceId('EMMF-TRUCK'),
+  return submitFormRecord({
+    storageKey: STORAGE_KEYS.foodTruck,
+    prefix: 'EMMF-TRUCK',
     formType: 'food-truck-interest-2027',
-    submittedAt: new Date().toISOString(),
-    data: formData,
-  };
-
-  const localResult = saveToLocalStorage(STORAGE_KEYS.foodTruck, record);
-  const remoteResult = await postToRemoteEndpoint(record);
-
-  return {
-    ok: true,
-    record,
-    ...localResult,
-    ...remoteResult,
-  };
+    formData,
+  });
 }
 
 /**
- * Read saved local prototype submissions (useful for committee demos).
+ * Submit a 2027 Business Sponsor / Host Venue Inquiry.
+ */
+export async function submitSponsorInquiry(formData) {
+  return submitFormRecord({
+    storageKey: STORAGE_KEYS.sponsor,
+    prefix: 'EMMF-SPONSOR',
+    formType: 'sponsor-inquiry-2027',
+    formData,
+  });
+}
+
+/**
+ * Submit a 2027 Volunteer Interest Form.
+ */
+export async function submitVolunteerInterest(formData) {
+  return submitFormRecord({
+    storageKey: STORAGE_KEYS.volunteer,
+    prefix: 'EMMF-VOL',
+    formType: 'volunteer-interest-2027',
+    formData,
+  });
+}
+
+/**
+ * Read saved local submissions (useful for committee demos/debugging).
  */
 export function getLocalSubmissions(type = 'musician') {
-  const key = type === 'foodTruck' ? STORAGE_KEYS.foodTruck : STORAGE_KEYS.musician;
+  const key = STORAGE_KEYS[type] || STORAGE_KEYS.musician;
   try {
     return JSON.parse(window.localStorage.getItem(key) || '[]');
   } catch {

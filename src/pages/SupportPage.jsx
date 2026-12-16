@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { festivalConfig } from '../data/festivalConfig';
 import { MadeCdcBadge, PosterBackgroundAccents } from '../components/BrandArtwork';
+import { SponsorInquiryModal } from '../components/SponsorInquiryModal';
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -13,6 +14,7 @@ import {
 } from '../components/Icons';
 
 export function SupportPage() {
+  const [sponsorModalOpen, setSponsorModalOpen] = useState(false);
   const { fundraising, event } = festivalConfig;
   const percentFunded =
     fundraising.goalAmount > 0
@@ -279,17 +281,26 @@ export function SupportPage() {
             </div>
 
             <div className="mt-8 flex flex-col items-stretch justify-between gap-4 border-t border-white/15 pt-6 sm:flex-row sm:items-center">
-              <p className="text-xs text-white/75">
-                Custom packages, in-kind raffle prizes &amp; East Main porch host partnerships are
-                always welcome.
-              </p>
-              <a
-                href={sponsorMailto}
+              <div className="space-y-1">
+                <p className="text-xs text-white/75">
+                  Custom packages, in-kind raffle prizes &amp; East Main porch host partnerships are
+                  always welcome.
+                </p>
+                <a
+                  href={sponsorMailto}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/75 underline decoration-white/30 underline-offset-4 transition hover:text-white"
+                >
+                  Or email {event.contactEmail} directly
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSponsorModalOpen(true)}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-emmf-coral px-6 py-3.5 font-display text-xs font-black uppercase tracking-wider text-white shadow-glow-coral transition hover:-translate-y-0.5 hover:brightness-110 sm:text-sm"
               >
                 <MailIcon className="h-4 w-4" />
                 Inquire About Sponsoring
-              </a>
+              </button>
             </div>
           </article>
         </div>
@@ -313,6 +324,10 @@ export function SupportPage() {
           </div>
         </div>
       </section>
+      <SponsorInquiryModal
+        isOpen={sponsorModalOpen}
+        onClose={() => setSponsorModalOpen(false)}
+      />
     </div>
   );
 }

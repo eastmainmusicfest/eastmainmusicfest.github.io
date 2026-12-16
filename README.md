@@ -112,35 +112,19 @@ Open [`src/data/festivalConfig.js`](src/data/festivalConfig.js). Every major pie
 
 ---
 
-### 2. Wiring Forms (`src/services/formService.js`)
+### 2. Wiring Forms to Google Workspace (`google-workspace/SETUP.md`)
 
-Both the **2027 Musician Application (`/apply`)** and the **Food Truck Interest Modal** submit through [`src/services/formService.js`](src/services/formService.js).
+All four site forms (**2027 Musician Application (`/apply`)**, **Food Truck Interest**, **Business Sponsor / Host Venue Inquiry**, and **Volunteer Interest**) submit through [`src/services/formService.js`](src/services/formService.js).
 
-By default, forms run in **Prototype Mode**:
-- Submissions are saved in the browser's `localStorage` so stakeholders can test the entire flow offline or on GitHub Pages.
-- Users get a confirmation screen with a Reference ID and a **"Download Submission (JSON)"** button.
+- **Recommended — Google Workspace / Gmail (Sheets + Drive + Gmail):** Follow [`google-workspace/SETUP.md`](google-workspace/SETUP.md) and paste [`google-workspace/Code.gs`](google-workspace/Code.gs) into a Google Sheet. Submissions automatically populate formatted tabs (`Musicians`, `Food Trucks`, `Sponsors & Venues`, `Volunteers`), save Musician Promo Photos & Venmo QR codes into Google Drive, and email committee admins + applicants.
+- **Prototype Mode (Default when `VITE_FORM_ENDPOINT` is blank):** Submissions are saved in the browser's `localStorage` with a JSON download button for offline demos.
 
-When ready for production, set `VITE_FORM_ENDPOINT` (in `.env`, GitHub Actions Secrets, or `docker-compose.yml`) to connect to any backend:
+Set `VITE_FORM_ENDPOINT` in **GitHub Actions Variables/Secrets** (for GitHub Pages) or in `.env` (for Docker) to activate live submissions.
 
-#### Option 1: Formspree (Fastest, Zero-Code Email & CSV Export)
-1. Create a free form at [formspree.io](https://formspree.io/) pointing to `Eastmainmusicfest@gmail.com`.
-2. Set `VITE_FORM_ENDPOINT=https://formspree.io/f/your_form_id`.
-3. Rebuild and deploy — submissions automatically POST as JSON and email the committee.
-
-#### Option 2: Google Sheets via Google Apps Script
-1. Open a Google Sheet for **EMMF 2027 Applications**.
-2. Go to **Extensions → Apps Script** and paste a simple `doPost(e)` handler that parses `JSON.parse(e.postData.contents)` and appends a row to the sheet.
-3. Click **Deploy → New deployment → Web app** (Execute as: *Me*, Access: *Anyone*).
-4. Paste the Web App URL into `VITE_FORM_ENDPOINT`.
-   *(Note: If browser CORS blocks responses from Apps Script, update `fetch` in `src/services/formService.js` to use `mode: 'no-cors'`.)*
-
-#### Option 3: Wix Velo HTTP Function (Integrating With MADE CDC's Wix Site)
-1. In the Wix Editor with Dev Mode enabled, create `backend/http-functions.js`.
-2. Export `post_emmfSubmission(request)` to insert incoming JSON into a Wix CMS Collection (e.g., `EmmfMusicianApplications` / `EmmfFoodTrucks`).
-3. Set `VITE_FORM_ENDPOINT=https://www.madecdc.org/_functions/emmfSubmission`.
-
-#### Option 4: Webhook / Automation (n8n, Zapier, Make.com)
-Point `VITE_FORM_ENDPOINT` directly to any webhook URL to automatically trigger Slack/email alerts, Google Drive uploads, or CRM updates.
+#### Alternative Backends
+- **Formspree:** `VITE_FORM_ENDPOINT=https://formspree.io/f/your_form_id`
+- **Wix Velo HTTP Function:** `VITE_FORM_ENDPOINT=https://www.madecdc.org/_functions/emmfSubmission`
+- **Webhook / Automation (n8n, Zapier, Make.com):** Point `VITE_FORM_ENDPOINT` directly to any webhook URL receiving JSON payloads.
 
 ---
 

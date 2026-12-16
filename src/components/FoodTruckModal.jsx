@@ -13,13 +13,14 @@ const INITIAL_FORM = {
   cuisineType: '',
   generatorNeeds: '',
   notes: '',
+  _hp: '',
 };
 
 export function FoodTruckModal({ isOpen, onClose }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [submissionResult, setSubmissionResult] = useState(null);
   const firstInputRef = useRef(null);
 
   useEffect(() => {
@@ -28,7 +29,12 @@ export function FoodTruckModal({ isOpen, onClose }) {
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        setForm(INITIAL_FORM);
+        setErrors({});
+        setSubmissionResult(null);
+        onClose();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -72,6 +78,7 @@ export function FoodTruckModal({ isOpen, onClose }) {
     e.preventDefault();
     if (!validate()) return;
     setSubmitting(true);
+    setErrors({});
     try {
       const result = await submitFoodTruckInterest({
         businessName: form.businessName.trim(),
@@ -81,8 +88,9 @@ export function FoodTruckModal({ isOpen, onClose }) {
         cuisineType: form.cuisineType.trim(),
         generatorNeeds: form.generatorNeeds.trim(),
         notes: form.notes.trim(),
+        _hp: form._hp,
       });
-      setSubmittedRecord(result.record);
+      setSubmissionResult(result);
     } catch (err) {
       setErrors({ submit: err.message || 'Could not save your inquiry. Please try again.' });
     } finally {
@@ -93,9 +101,12 @@ export function FoodTruckModal({ isOpen, onClose }) {
   const handleResetAndClose = () => {
     setForm(INITIAL_FORM);
     setErrors({});
-    setSubmittedRecord(null);
+    setSubmissionResult(null);
     onClose();
   };
+
+  const submittedRecord = submissionResult?.record || null;
+  const isLiveDelivered = Boolean(submissionResult?.remoteDelivered);
 
   return (
     <div
@@ -103,9 +114,6 @@ export function FoodTruckModal({ isOpen, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="food-truck-modal-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) handleResetAndClose();
-      }}
     >
       <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/15 bg-white text-emmf-plum shadow-2xl">
         {/* Top Gradient Header */}
@@ -146,17 +154,30 @@ export function FoodTruckModal({ isOpen, onClose }) {
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-emmf-magenta">
-                  Interest Recorded • Prototype Mode
+                  {isLiveDelivered ? 'Interest Received' : 'Interest Recorded • Prototype Mode'}
                 </p>
                 <h3 className="mt-1 font-display text-2xl font-black text-emmf-plum">
                   Thanks, {submittedRecord.data.businessName}!
                 </h3>
                 <p className="mt-2 text-sm text-slate-600">
-                  Your food truck interest form has been saved locally in this prototype (Ref:{' '}
-                  <span className="font-mono font-semibold text-emmf-indigo">
-                    {submittedRecord.referenceId}
-                  </span>
-                  ). Our committee will follow up once 2027 vendor placement opens.
+                  {isLiveDelivered ? (
+                    <>
+                      Your food truck interest form has been sent to our organizing committee (Ref:{' '}
+                      <span className="font-mono font-semibold text-emmf-indigo">
+                        {submittedRecord.referenceId}
+                      </span>
+                      ). Watch your inbox at <strong>{submittedRecord.data.email}</strong> for a
+                      confirmation email and next steps.
+                    </>
+                  ) : (
+                    <>
+                      Your food truck interest form has been saved locally in this prototype (Ref:{' '}
+                      <span className="font-mono font-semibold text-emmf-indigo">
+                        {submittedRecord.referenceId}
+                      </span>
+                      ). Our committee will follow up once 2027 vendor placement opens.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -186,14 +207,16 @@ export function FoodTruckModal({ isOpen, onClose }) {
               </div>
 
               <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => downloadSubmissionJson(submittedRecord, 'emmf-food-truck')}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-emmf-indigo px-5 py-2.5 text-sm font-bold text-emmf-indigo transition hover:bg-emmf-indigo hover:text-white"
-                >
-                  <DownloadIcon className="h-4 w-4" />
-                  Download Submission (JSON)
-                </button>
+                {!isLiveDelivered && (
+                  <button
+                    type="button"
+                    onClick={() => downloadSubmissionJson(submittedRecord, 'emmf-food-truck')}
+                    className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-emmf-indigo px-5 py-2.5 text-sm font-bold text-emmf-indigo transition hover:bg-emmf-indigo hover:text-white"
+                  >
+                    <DownloadIcon className="h-4 w-4" />
+                    Download Submission (JSON)
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleResetAndClose}
@@ -205,6 +228,18 @@ export function FoodTruckModal({ isOpen, onClose }) {
             </div>
           ) : (
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {/* Invisible anti-spam honeypot */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="ft-website">Leave this blank</label>
+                <input
+                  id="ft-website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form._hp}
+                  onChange={(e) => updateField('_hp', e.target.value)}
+                />
+              </div>
               <p className="rounded-xl border border-emmf-purple/15 bg-emmf-lavender/60 px-4 py-3 text-xs leading-relaxed text-slate-700">
                 Share your truck details below so our organizing committee can coordinate East Main
                 Street placement, quiet generator zones, and health/permitting timelines.

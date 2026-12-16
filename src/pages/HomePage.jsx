@@ -12,6 +12,8 @@ import { FestivalMapSection } from '../components/FestivalMapSection';
 import { FoodTruckModal } from '../components/FoodTruckModal';
 import { HeroAmbientVideo } from '../components/HeroAmbientVideo';
 import { ScenesBentoMosaic } from '../components/ScenesBentoMosaic';
+import { SponsorInquiryModal } from '../components/SponsorInquiryModal';
+import { VolunteerModal } from '../components/VolunteerModal';
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -19,7 +21,6 @@ import {
   ClockIcon,
   DownloadIcon,
   HeartIcon,
-  MailIcon,
   MapPinIcon,
   MegaphoneIcon,
   MusicNoteIcon,
@@ -48,6 +49,8 @@ function AttendeeCardIcon({ icon }) {
 
 export function HomePage() {
   const [foodTruckOpen, setFoodTruckOpen] = useState(false);
+  const [sponsorOpen, setSponsorOpen] = useState(false);
+  const [volunteerOpen, setVolunteerOpen] = useState(false);
   const showPhotosAndVideos = Boolean(festivalConfig.media.photosAndVideosEnabled);
 
   const scrollToAttendees = () => {
@@ -501,20 +504,20 @@ export function HomePage() {
                 </p>
               </div>
               <div className="mt-6 flex flex-col gap-2.5 pt-2">
-                <Link
-                  to="/support"
+                <button
+                  type="button"
+                  onClick={() => setSponsorOpen(true)}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 font-display text-xs font-black uppercase tracking-wider text-emmf-indigo transition hover:bg-emmf-lavender"
                 >
-                  {festivalConfig.getInvolved.businesses.primaryCtaLabel}
+                  Partner / Sponsor Inquiry
                   <ArrowRightIcon className="h-4 w-4" />
-                </Link>
-                <a
-                  href={`mailto:${festivalConfig.event.contactEmail}?subject=East%20Main%20Business%20%2F%20Host%20Venue%20Interest%20(2027)`}
+                </button>
+                <Link
+                  to="/support"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-xs font-bold text-white transition hover:bg-white/10"
                 >
-                  <MailIcon className="h-4 w-4" />
-                  {festivalConfig.event.contactEmail}
-                </a>
+                  {festivalConfig.getInvolved.businesses.primaryCtaLabel}
+                </Link>
               </div>
             </article>
 
@@ -540,13 +543,14 @@ export function HomePage() {
                 </p>
               </div>
               <div className="mt-6 pt-2">
-                <a
-                  href={`mailto:${festivalConfig.event.contactEmail}?subject=EMMF%202027%20Volunteer%20Interest`}
+                <button
+                  type="button"
+                  onClick={() => setVolunteerOpen(true)}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 font-display text-xs font-extrabold uppercase tracking-wider text-white transition hover:bg-white/20"
                 >
-                  <MailIcon className="h-4 w-4" />
                   {festivalConfig.getInvolved.volunteers.ctaLabel}
-                </a>
+                  <ArrowRightIcon className="h-4 w-4" />
+                </button>
               </div>
             </article>
           </div>
@@ -586,8 +590,10 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Food Truck Interest Modal */}
+      {/* Interactive Interest & Inquiry Modals */}
       <FoodTruckModal isOpen={foodTruckOpen} onClose={() => setFoodTruckOpen(false)} />
+      <SponsorInquiryModal isOpen={sponsorOpen} onClose={() => setSponsorOpen(false)} />
+      <VolunteerModal isOpen={volunteerOpen} onClose={() => setVolunteerOpen(false)} />
     </div>
   );
 }

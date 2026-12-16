@@ -58,6 +58,9 @@ const INITIAL_FORM = {
     familyFriendly: false,
     indemnify: false,
   },
+
+  // Anti-spam honeypot
+  _hp: '',
 };
 
 export function ApplyPage() {
@@ -65,7 +68,7 @@ export function ApplyPage() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [submittedRecord, setSubmittedRecord] = useState(null);
+  const [submissionResult, setSubmissionResult] = useState(null);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -213,7 +216,7 @@ export function ApplyPage() {
       };
 
       const result = await submitMusicianApplication(payload);
-      setSubmittedRecord(result.record);
+      setSubmissionResult(result);
       setStep(4);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -226,10 +229,13 @@ export function ApplyPage() {
   const handleReset = () => {
     setForm(INITIAL_FORM);
     setErrors({});
-    setSubmittedRecord(null);
+    setSubmissionResult(null);
     setStep(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const submittedRecord = submissionResult?.record || null;
+  const isLiveDelivered = Boolean(submissionResult?.remoteDelivered);
 
   const progressPercent = ((step - 1) / (STEPS.length - 1)) * 100;
 
@@ -921,6 +927,18 @@ export function ApplyPage() {
              ================================================================= */}
           {step === 3 && (
             <form onSubmit={handleSubmit} noValidate className="space-y-6">
+              {/* Invisible anti-spam honeypot */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="musician-website-trap">Leave this blank</label>
+                <input
+                  id="musician-website-trap"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form._hp}
+                  onChange={(e) => updateField('_hp', e.target.value)}
+                />
+              </div>
               <div>
                 <p className="font-display text-xs font-extrabold uppercase tracking-widest text-emmf-magenta">
                   Step 3 of 4
@@ -1040,18 +1058,31 @@ export function ApplyPage() {
                   <CheckIcon className="h-8 w-8" />
                 </div>
                 <p className="mt-4 font-display text-xs font-extrabold uppercase tracking-widest text-emmf-magenta">
-                  Application Submitted • Prototype Handler Active
+                  {isLiveDelivered
+                    ? 'Application Received'
+                    : 'Application Submitted • Prototype Handler Active'}
                 </p>
                 <h2 className="mt-1 font-display text-3xl font-black text-emmf-plum">
                   You&apos;re on the 2027 Roster List!
                 </h2>
                 <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
-                  Thank you, <strong>{submittedRecord.data.fullName}</strong>! Your submission has
-                  been saved locally in this prototype via{' '}
-                  <code className="rounded bg-emmf-lavender px-1.5 py-0.5 text-xs font-semibold text-emmf-indigo">
-                    formService.js
-                  </code>{' '}
-                  (ready to wire to Google Sheets, Wix, or Formspree).
+                  {isLiveDelivered ? (
+                    <>
+                      Thank you, <strong>{submittedRecord.data.fullName}</strong>! Your 2027
+                      application has been received by the East Main Music Fest committee. Check{' '}
+                      <strong>{submittedRecord.data.email}</strong> for a confirmation email with
+                      your reference ID.
+                    </>
+                  ) : (
+                    <>
+                      Thank you, <strong>{submittedRecord.data.fullName}</strong>! Your submission
+                      has been saved locally in this prototype via{' '}
+                      <code className="rounded bg-emmf-lavender px-1.5 py-0.5 text-xs font-semibold text-emmf-indigo">
+                        formService.js
+                      </code>{' '}
+                      (ready to wire to Google Workspace via <code className="text-xs">VITE_FORM_ENDPOINT</code>).
+                    </>
+                  )}
                 </p>
                 <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-emmf-lavender px-4 py-1 font-mono text-xs font-bold text-emmf-indigo">
                   Reference ID: {submittedRecord.referenceId}
