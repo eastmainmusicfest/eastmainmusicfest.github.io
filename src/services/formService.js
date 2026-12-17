@@ -128,7 +128,7 @@ async function postToRemoteEndpoint(payload) {
  * Shared submission pipeline for all 4 EMMF forms.
  */
 async function submitFormRecord({ storageKey, prefix, formType, formData }) {
-  const { _hp = '', ...cleanData } = formData || {};
+  const { _hp = '', turnstileToken = '', ...cleanData } = formData || {};
 
   const record = {
     referenceId: createReferenceId(prefix),
@@ -138,7 +138,7 @@ async function submitFormRecord({ storageKey, prefix, formType, formData }) {
   };
 
   // Remote delivery first so network/server errors surface cleanly to the user
-  const remoteResult = await postToRemoteEndpoint({ ...record, _hp });
+  const remoteResult = await postToRemoteEndpoint({ ...record, _hp, turnstileToken });
   const localResult = saveToLocalStorage(storageKey, record);
 
   return {

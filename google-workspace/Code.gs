@@ -48,6 +48,30 @@ var FORM_TYPES = {
   VOLUNTEER: 'volunteer-interest-2027',
 };
 
+// Lightweight abuse-prevention constants
+var MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB max per uploaded image
+var MAX_CELL_CHARS = 2000; // Prevent oversized text payloads in spreadsheet cells
+var ALLOWED_IMAGE_MIME_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+var MIN_QUOTA_FOR_AUTOREPLY = 20; // Reserve last 20 daily emails strictly for admin alerts
+var MAX_PER_EMAIL_PER_HOUR = 2; // Max submissions per email + form type per hour
+var MAX_GLOBAL_PER_HOUR = 60; // Global hourly burst safety cap
+var RATE_WINDOW_SECONDS = 3600; // 1 hour
+
+function getTurnstileSecret_() {
+  try {
+    return String(
+      PropertiesService.getScriptProperties().getProperty('TURNSTILE_SECRET_KEY') || ''
+    ).trim();
+  } catch (e) {
+    return '';
+  }
+}
+
 function getOwnerEmailFallback_() {
   try {
     var email = Session.getEffectiveUser().getEmail();
@@ -70,6 +94,7 @@ function buildDefaultConfig_(ownerEmail) {
     ['Sponsor Lead Emails', '', 'Optional extra comma-separated emails for Sponsor/Host inquiries'],
     ['Volunteer Lead Emails', '', 'Optional extra comma-separated emails for Volunteer sign-ups'],
     ['Send Applicant Auto-Reply', 'TRUE', 'Set to TRUE or FALSE to toggle automatic confirmation emails'],
+    ['Pause Submissions', 'FALSE', 'Emergency switch: set to TRUE to temporarily pause all web form submissions'],
     ['Artist Media Drive Folder ID', '', 'Auto-created by setupOperationsHub(); stores promo photos & Venmo QRs'],
   ];
 }
@@ -228,6 +253,7 @@ function doGet() {
     ok: true,
     service: 'East Main Music Fest 2027 Forms Backend',
     status: 'ready',
+    turnstileRequired: Boolean(getTurnstileSecret_()),
     timestamp: new Date().toISOString(),
   });
 }
@@ -268,9 +294,33 @@ function doPost(e) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var cfg = readConfig_(ss);
+
+    // 1. Optional emergency pause switch in Admin Config
+    if (String(cfg['Pause Submissions'] || 'FALSE').toUpperCase() === 'TRUE') {
+      return jsonResponse_({
+        ok: false,
+        error:
+          'Online submissions are temporarily paused. Please email ' +
+          (cfg['Primary Reply-To Email'] || getOwnerEmailFallback_()) +
+          ' directly.',
+      });
+    }
+
+    // 2. Cloudflare Turnstile verification (active whenever TURNSTILE_SECRET_KEY is set in Script Properties)
+    var turnstileCheck = verifyTurnstile_(payload.turnstileToken);
+    if (!turnstileCheck.ok) {
+      return jsonResponse_({ ok: false, error: turnstileCheck.error });
+    }
+
     var formType = String(payload.formType || '');
     var referenceId = String(payload.referenceId || createFallbackRef_());
     var submittedAt = payload.submittedAt ? new Date(payload.submittedAt) : new Date();
+
+    // 3. Per-email & global hourly rate limit guard
+    var rateCheck = checkRateLimit_(formType, data.email);
+    if (!rateCheck.ok) {
+      return jsonResponse_({ ok: false, error: rateCheck.error });
+    }
 
     var result;
     if (formType === FORM_TYPES.MUSICIAN) {
@@ -742,6 +792,7 @@ function readConfig_(ss) {
     'Sponsor Lead Emails': '',
     'Volunteer Lead Emails': '',
     'Send Applicant Auto-Reply': 'TRUE',
+    'Pause Submissions': 'FALSE',
     'Artist Media Drive Folder ID': '',
   };
 
@@ -800,19 +851,121 @@ function saveDataUrlToDrive_(folder, dataUrl, originalName, prefix) {
   var match = String(dataUrl).match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
   if (!match) return '';
 
-  var mimeType = match[1];
+  var mimeType = match[1].toLowerCase();
+  var ext = ALLOWED_IMAGE_MIME_TYPES[mimeType];
+  if (!ext) {
+    throw new Error('Unsupported image type (' + mimeType + '). Only JPG, PNG, and WebP are allowed.');
+  }
+
   var base64Body = match[2];
-  var ext =
-    mimeType.indexOf('png') !== -1 ? '.png' : mimeType.indexOf('webp') !== -1 ? '.webp' : '.jpg';
+  var bytes = Utilities.base64Decode(base64Body);
+  if (bytes.length > MAX_IMAGE_BYTES) {
+    throw new Error('Uploaded image exceeds the 5 MB size limit.');
+  }
+
   var cleanName = String(originalName || 'upload' + ext)
     .replace(/[^a-zA-Z0-9._-]+/g, '-')
     .slice(0, 60);
+  if (!/\.(jpe?g|png|webp)$/i.test(cleanName)) {
+    cleanName = cleanName + ext;
+  }
   var fileName = (prefix || '') + cleanName;
 
-  var bytes = Utilities.base64Decode(base64Body);
   var blob = Utilities.newBlob(bytes, mimeType, fileName);
   var file = folder.createFile(blob);
   return file.getUrl();
+}
+
+function verifyTurnstile_(token) {
+  var secretKey = getTurnstileSecret_();
+  if (!secretKey) {
+    return { ok: true, enforced: false };
+  }
+
+  var cleanToken = String(token || '').trim();
+  if (!cleanToken) {
+    return {
+      ok: false,
+      error: 'Please complete the security check before submitting.',
+    };
+  }
+
+  try {
+    var response = UrlFetchApp.fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'post',
+      payload: {
+        secret: secretKey,
+        response: cleanToken,
+      },
+      muteHttpExceptions: true,
+    });
+    var result = JSON.parse(response.getContentText() || '{}');
+    if (result && result.success === true) {
+      return { ok: true, enforced: true };
+    }
+    Logger.log('Turnstile verification rejected: ' + JSON.stringify(result));
+    return {
+      ok: false,
+      error: 'Security verification failed or expired. Please try submitting again.',
+    };
+  } catch (err) {
+    Logger.log('Turnstile verification error: ' + err);
+    return {
+      ok: false,
+      error: 'Could not verify security check right now. Please try again in a moment.',
+    };
+  }
+}
+
+function checkRateLimit_(formType, email) {
+  try {
+    var cache = CacheService.getScriptCache();
+
+    // Global hourly burst cap
+    var globalKey = 'emmf_rl_global';
+    var globalCount = parseInt(cache.get(globalKey) || '0', 10) || 0;
+    if (globalCount >= MAX_GLOBAL_PER_HOUR) {
+      return {
+        ok: false,
+        error: 'Too many submissions right now. Please try again in a few minutes.',
+      };
+    }
+
+    // Per-email + formType hourly cap (prevents duplicates & manual spam)
+    var normalizedEmail = String(email || '').trim().toLowerCase();
+    var emailKey = '';
+    var emailCount = 0;
+    if (normalizedEmail) {
+      var hashBytes = Utilities.computeDigest(
+        Utilities.DigestAlgorithm.SHA_256,
+        formType + ':' + normalizedEmail
+      );
+      var hashHex = hashBytes
+        .map(function (b) {
+          return ('0' + ((b + 256) % 256).toString(16)).slice(-2);
+        })
+        .join('')
+        .slice(0, 24);
+      emailKey = 'emmf_rl_' + hashHex;
+      emailCount = parseInt(cache.get(emailKey) || '0', 10) || 0;
+      if (emailCount >= MAX_PER_EMAIL_PER_HOUR) {
+        return {
+          ok: false,
+          error:
+            'We already received a recent submission from this email address. Please wait a bit before submitting again, or email us directly.',
+        };
+      }
+    }
+
+    cache.put(globalKey, String(globalCount + 1), RATE_WINDOW_SECONDS);
+    if (emailKey) {
+      cache.put(emailKey, String(emailCount + 1), RATE_WINDOW_SECONDS);
+    }
+    return { ok: true };
+  } catch (err) {
+    Logger.log('Rate limit cache warning: ' + err);
+    return { ok: true };
+  }
 }
 
 function parseEmailList_(raw) {
@@ -939,6 +1092,16 @@ function sendApplicantConfirmation_(
   var enabled = String(cfg['Send Applicant Auto-Reply'] || 'TRUE').toUpperCase() !== 'FALSE';
   if (!enabled || !toEmail || String(toEmail).indexOf('@') === -1) return false;
 
+  // Reserve the last 20 daily Gmail quota slots strictly for committee admin notifications
+  try {
+    if (MailApp.getRemainingDailyQuota() <= MIN_QUOTA_FOR_AUTOREPLY) {
+      warnings.push('Applicant auto-reply skipped to preserve daily admin email quota.');
+      return false;
+    }
+  } catch (quotaErr) {
+    // Continue if quota check is unavailable
+  }
+
   try {
     var greeting = recipientName ? 'Hi ' + recipientName + ',' : 'Hi there,';
     var contactEmail = cfg['Primary Reply-To Email'] || getOwnerEmailFallback_();
@@ -1014,11 +1177,14 @@ function sendApplicantConfirmation_(
 }
 
 /**
- * Prevent spreadsheet formula injection while preserving clean display text
- * (e.g. Instagram handles like "@bandname" or phone numbers starting with "+1").
+ * Prevent spreadsheet formula injection and overly long cell payloads
+ * while preserving clean display text (e.g. "@bandname" or "+1 ...").
  */
 function safeCell_(value) {
   var str = String(value === null || value === undefined ? '' : value).trim();
+  if (str.length > MAX_CELL_CHARS) {
+    str = str.slice(0, MAX_CELL_CHARS) + '…';
+  }
   if (/^[=+\-@]/.test(str)) {
     return "'" + str;
   }

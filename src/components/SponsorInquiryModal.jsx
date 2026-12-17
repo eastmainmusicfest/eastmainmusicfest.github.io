@@ -4,6 +4,7 @@ import {
   submitSponsorInquiry,
 } from '../services/formService';
 import { CheckIcon, CloseIcon, DownloadIcon, StoreIcon } from './Icons';
+import { TurnstileWidget, isTurnstileEnabled } from './TurnstileWidget';
 
 const INTEREST_OPTIONS = [
   'Sponsorship Tier',
@@ -38,6 +39,8 @@ export function SponsorInquiryModal({ isOpen, onClose, defaultTier = '' }) {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const firstInputRef = useRef(null);
 
   useEffect(() => {
@@ -53,6 +56,7 @@ export function SponsorInquiryModal({ isOpen, onClose, defaultTier = '' }) {
         setForm(INITIAL_FORM);
         setErrors({});
         setSubmissionResult(null);
+        setTurnstileToken('');
         onClose();
       }
     };
@@ -92,6 +96,9 @@ export function SponsorInquiryModal({ isOpen, onClose, defaultTier = '' }) {
     if (!form.interestType.trim()) {
       next.interestType = 'Please select how you would like to participate.';
     }
+    if (isTurnstileEnabled() && !turnstileToken) {
+      next.turnstile = 'Please wait for the security check to complete before submitting.';
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -111,9 +118,13 @@ export function SponsorInquiryModal({ isOpen, onClose, defaultTier = '' }) {
         preferredTier: form.preferredTier,
         notes: form.notes.trim(),
         _hp: form._hp,
+        turnstileToken,
       });
       setSubmissionResult(result);
+      setTurnstileToken('');
     } catch (err) {
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       setErrors({ submit: err.message || 'Could not send your inquiry. Please try again.' });
     } finally {
       setSubmitting(false);
@@ -124,6 +135,7 @@ export function SponsorInquiryModal({ isOpen, onClose, defaultTier = '' }) {
     setForm(INITIAL_FORM);
     setErrors({});
     setSubmissionResult(null);
+    setTurnstileToken('');
     onClose();
   };
 
@@ -401,6 +413,17 @@ export function SponsorInquiryModal({ isOpen, onClose, defaultTier = '' }) {
                   className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-emmf-plum placeholder:text-slate-400 focus:border-emmf-magenta"
                 />
               </div>
+
+              <TurnstileWidget
+                onTokenChange={(token) => {
+                  setTurnstileToken(token);
+                  if (token && errors.turnstile) {
+                    setErrors((prev) => ({ ...prev, turnstile: undefined }));
+                  }
+                }}
+                resetKey={turnstileResetKey}
+                error={errors.turnstile}
+              />
 
               <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
                 <button

@@ -4,6 +4,7 @@ import {
   submitVolunteerInterest,
 } from '../services/formService';
 import { CheckIcon, CloseIcon, DownloadIcon, UsersIcon } from './Icons';
+import { TurnstileWidget, isTurnstileEnabled } from './TurnstileWidget';
 
 const ROLE_OPTIONS = [
   'Anywhere Needed',
@@ -29,6 +30,8 @@ export function VolunteerModal({ isOpen, onClose }) {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const firstInputRef = useRef(null);
 
   useEffect(() => {
@@ -41,6 +44,7 @@ export function VolunteerModal({ isOpen, onClose }) {
         setForm(INITIAL_FORM);
         setErrors({});
         setSubmissionResult(null);
+        setTurnstileToken('');
         onClose();
       }
     };
@@ -74,6 +78,9 @@ export function VolunteerModal({ isOpen, onClose }) {
     if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = 'Please enter a valid email address.';
     }
+    if (isTurnstileEnabled() && !turnstileToken) {
+      next.turnstile = 'Please wait for the security check to complete before submitting.';
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -92,9 +99,13 @@ export function VolunteerModal({ isOpen, onClose }) {
         availability: form.availability.trim(),
         notes: form.notes.trim(),
         _hp: form._hp,
+        turnstileToken,
       });
       setSubmissionResult(result);
+      setTurnstileToken('');
     } catch (err) {
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       setErrors({ submit: err.message || 'Could not save your interest. Please try again.' });
     } finally {
       setSubmitting(false);
@@ -105,6 +116,7 @@ export function VolunteerModal({ isOpen, onClose }) {
     setForm(INITIAL_FORM);
     setErrors({});
     setSubmissionResult(null);
+    setTurnstileToken('');
     onClose();
   };
 
@@ -363,6 +375,17 @@ export function VolunteerModal({ isOpen, onClose }) {
                   className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-emmf-plum placeholder:text-slate-400 focus:border-emmf-magenta"
                 />
               </div>
+
+              <TurnstileWidget
+                onTokenChange={(token) => {
+                  setTurnstileToken(token);
+                  if (token && errors.turnstile) {
+                    setErrors((prev) => ({ ...prev, turnstile: undefined }));
+                  }
+                }}
+                resetKey={turnstileResetKey}
+                error={errors.turnstile}
+              />
 
               <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
                 <button

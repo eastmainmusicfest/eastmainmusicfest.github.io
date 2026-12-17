@@ -9,7 +9,9 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 # Copy source and build production dist/
 COPY . .
 ARG VITE_FORM_ENDPOINT=""
+ARG VITE_TURNSTILE_SITE_KEY=""
 ENV VITE_FORM_ENDPOINT=${VITE_FORM_ENDPOINT}
+ENV VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY}
 RUN npm run build
 
 # Stage 2: Serve static bundle via lightweight Nginx

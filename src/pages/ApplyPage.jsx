@@ -6,6 +6,7 @@ import {
   submitMusicianApplication,
 } from '../services/formService';
 import { PosterBackgroundAccents } from '../components/BrandArtwork';
+import { TurnstileWidget, isTurnstileEnabled } from '../components/TurnstileWidget';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -69,6 +70,8 @@ export function ApplyPage() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -173,6 +176,9 @@ export function ApplyPage() {
         next[clause.id] = 'You must agree to this term to submit your application.';
       }
     });
+    if (isTurnstileEnabled() && !turnstileToken) {
+      next.turnstile = 'Please wait for the security check to complete before submitting.';
+    }
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -213,13 +219,17 @@ export function ApplyPage() {
         equipmentList: form.equipmentList.trim(),
         timeRestrictions:
           form.availableFullWindow === 'no' ? form.timeRestrictions.trim() : '',
+        turnstileToken,
       };
 
       const result = await submitMusicianApplication(payload);
       setSubmissionResult(result);
+      setTurnstileToken('');
       setStep(4);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
+      setTurnstileToken('');
+      setTurnstileResetKey((k) => k + 1);
       setErrors({ submit: err.message || 'Could not submit application. Please try again.' });
     } finally {
       setSubmitting(false);
@@ -230,6 +240,8 @@ export function ApplyPage() {
     setForm(INITIAL_FORM);
     setErrors({});
     setSubmissionResult(null);
+    setTurnstileToken('');
+    setTurnstileResetKey((k) => k + 1);
     setStep(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1026,6 +1038,17 @@ export function ApplyPage() {
                   </p>
                 </div>
               </div>
+
+              <TurnstileWidget
+                onTokenChange={(token) => {
+                  setTurnstileToken(token);
+                  if (token && errors.turnstile) {
+                    setErrors((prev) => ({ ...prev, turnstile: undefined }));
+                  }
+                }}
+                resetKey={turnstileResetKey}
+                error={errors.turnstile}
+              />
 
               <div className="flex flex-col-reverse justify-between gap-3 pt-2 sm:flex-row">
                 <button

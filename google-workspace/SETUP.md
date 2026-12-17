@@ -101,14 +101,47 @@ Open the **`Admin Config`** tab in your Google Sheet and edit Column B anytime (
 
 ---
 
+## Step 7 — Add Cloudflare Turnstile Bot Protection (3 minutes, Free)
+
+Cloudflare Turnstile stops automated bots and direct scripts hitting your `/exec` URL while staying automatic/invisible for almost all real visitors.
+
+1. Sign in to the free [Cloudflare Dashboard](https://dash.cloudflare.com/) → **Turnstile** → **Add widget**.
+2. Name it **`East Main Music Fest`** and add your hostnames:
+   - `eastmainmusicfest.github.io` (and any custom domain you add later)
+   - `localhost` (optional, for local Docker testing)
+3. Choose **Widget Mode: Managed** (recommended) and click **Create**. You'll get two keys:
+   - **Site Key** *(public — goes into website config)*
+   - **Secret Key** *(private — goes ONLY into Apps Script)*
+4. **Add Secret Key to Apps Script:**
+   - Open your Apps Script project (`EMMF 2027 Forms Backend`).
+   - Make sure you have the latest [`Code.gs`](./Code.gs) pasted and saved.
+   - Click the **gear icon (Project Settings)** on the left sidebar → scroll to **Script Properties** → **Add script property**:
+     - Property: **`TURNSTILE_SECRET_KEY`**
+     - Value: *(paste your Cloudflare Secret Key)*
+   - Click **Save script properties**.
+   - Click **Run** on `setupOperationsHub` once if prompted so Google approves external URL verification (`UrlFetchApp`), then **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy** (your `/exec` URL stays the same!).
+   - Open your `/exec` URL in a browser tab — you should now see `"turnstileRequired": true`.
+5. **Add Site Key to the Website:**
+   - **GitHub Pages:** Repo **Settings → Secrets and variables → Actions → Variables → New repository variable**:
+     - Name: **`VITE_TURNSTILE_SITE_KEY`**
+     - Value: *(paste your Cloudflare Site Key)*
+     - Re-run the GitHub Pages deploy workflow.
+   - **Local Docker:** Add `VITE_TURNSTILE_SITE_KEY=...` to `.env` and run `docker compose up -d --build`.
+
+---
+
 ## Moving from Test Account to Production Later
 When you are ready to switch from `EastMainMusicFestTest@gmail.com` to your live account (`Eastmainmusicfest@gmail.com` or MADE CDC Workspace):
-1. Repeat Steps 1–5 while signed into the production Google account.
+1. Repeat Steps 1–5 (and copy `TURNSTILE_SECRET_KEY` into the new Apps Script's Script Properties) while signed into the production Google account.
 2. Replace `VITE_FORM_ENDPOINT` in GitHub Actions Variables (and `.env` if using Docker) with the new production `.../exec` URL and redeploy.
 
 ---
 
-## Quotas & Spam Protection
-- **Google Workspace account:** Up to **1,500 emails/day**.
-- **Standard `@gmail.com` account:** Up to **100 emails/day** (~50 submissions/day when both admin notification and applicant auto-reply are enabled).
-- **Anti-spam honeypot:** All four website forms include an invisible honeypot field; automated bots that fill it are silently dropped before touching your Sheet or Gmail quota.
+## Built-In Security, Quotas & Abuse Guardrails
+- **Cloudflare Turnstile verification:** Blocks bots and direct scripted `/exec` requests before touching Sheets, Drive, or Gmail (automatically enforced once `TURNSTILE_SECRET_KEY` is set in Script Properties).
+- **Strict server-side file & payload validation:** `Code.gs` restricts Drive uploads strictly to `JPG`, `PNG`, and `WebP` (blocking `.svg`), enforces the 5 MB image cap, truncates oversized text cells, and escapes formula-injection characters (`=`, `+`, `-`, `@`).
+- **Rate limiting:** Caps submissions to **2 per email per form type per hour** (plus a global 60/hour burst cap) using Apps Script `CacheService`.
+- **Gmail quota safety net:** Reserves the last **20 emails/day** strictly for committee admin notifications (skipping applicant auto-replies if daily quota gets low).
+  - *Google Workspace account:* up to **1,500 emails/day**.
+  - *Standard `@gmail.com` account:* up to **100 emails/day**.
+- **Emergency Pause Switch:** Set `Pause Submissions` to `TRUE` in the **`Admin Config`** tab anytime to temporarily halt web submissions without touching code.

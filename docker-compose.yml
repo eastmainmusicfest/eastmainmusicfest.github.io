@@ -5,6 +5,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_FORM_ENDPOINT: ${VITE_FORM_ENDPOINT:-}
+        VITE_TURNSTILE_SITE_KEY: ${VITE_TURNSTILE_SITE_KEY:-}
     container_name: east-main-music-fest
     ports:
       - "${PORT:-8080}:80"
